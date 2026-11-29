@@ -3,7 +3,7 @@ name: CI
 
 on:
   push:
-    branches: [main, tutorial-10]
+    branches: [main, tutorial-10, tugas-9]
   pull_request:
 
 concurrency:
