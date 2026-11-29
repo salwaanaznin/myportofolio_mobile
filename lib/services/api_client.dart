@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
 import 'package:myportofolio_mobile/models/project.dart';
+import 'package:myportofolio_mobile/models/education.dart';
 
-/// Exception thrown when an API request returns a non-2xx status code.
 class ApiException implements Exception {
   const ApiException(this.statusCode, this.message);
 
@@ -15,7 +15,6 @@ class ApiException implements Exception {
   String toString() => 'ApiException($statusCode): $message';
 }
 
-/// HTTP client for the MyPortfolio Django REST Framework backend.
 class ApiClient {
   ApiClient({http.Client? client, this.baseUrl = apiBaseUrl})
     : _client = client ?? http.Client();
@@ -25,7 +24,7 @@ class ApiClient {
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
-  // Mengambil daftar proyek dari Django.
+  // GET Projects
   Future<List<Project>> getProjects() async {
     final response = await _client.get(
       _uri('/api/v1/projects/'),
@@ -41,7 +40,7 @@ class ApiClient {
         .toList();
   }
 
-  // Membuat proyek baru menggunakan token.
+  // POST Project
   Future<Project> createProject(
     Project project, {
     required String token,
@@ -50,7 +49,7 @@ class ApiClient {
       _uri('/api/v1/projects/'),
       headers: {
         'Accept': 'application/json',
-        'Content-Type': 'application/json; charset=UTF-8',
+        'Content-Type': 'application/json',
         'Authorization': 'Token $token',
       },
       body: jsonEncode(project.toJson()),
@@ -58,18 +57,54 @@ class ApiClient {
 
     _ensureSuccess(response);
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-
-    return Project.fromJson(decoded);
+    return Project.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
-  // Login dan mendapatkan token dari Django.
+  // Assignment 9: GET Education (public)
+  Future<List<Education>> getEducations() async {
+    final response = await _client.get(
+      _uri('/api/v1/education/'),
+      headers: const {'Accept': 'application/json'},
+    );
+
+    _ensureSuccess(response);
+
+    final decoded = jsonDecode(response.body) as List<dynamic>;
+
+    return decoded
+        .map((item) => Education.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  // Assignment 9: POST Education (authenticated)
+  Future<Education> createEducation(
+    Education education, {
+    required String token,
+  }) async {
+    final response = await _client.post(
+      _uri('/api/v1/education/'),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Authorization': 'Token $token',
+      },
+      body: jsonEncode(education.toJson()),
+    );
+
+    _ensureSuccess(response);
+
+    return Education.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  // Login
   Future<String> obtainToken(String username, String password) async {
     final response = await _client.post(
       _uri('/api/v1/auth/token/'),
       headers: const {
         'Accept': 'application/json',
-        'Content-Type': 'application/json; charset=UTF-8',
+        'Content-Type': 'application/json',
       },
       body: jsonEncode({'username': username, 'password': password}),
     );
@@ -81,7 +116,7 @@ class ApiClient {
     return decoded['token'] as String;
   }
 
-  // Logout dan mencabut token.
+  // Logout
   Future<void> logout({required String token}) async {
     final response = await _client.post(
       _uri('/api/v1/auth/logout/'),
@@ -91,7 +126,7 @@ class ApiClient {
     _ensureSuccess(response);
   }
 
-  // Memastikan request berhasil.
+  // HTTP error handling
   void _ensureSuccess(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return;
