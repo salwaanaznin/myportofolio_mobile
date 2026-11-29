@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
-import 'package:myportofolio_mobile/screens/project_form.dart';
-import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:myportofolio_mobile/screens/project_list_screen.dart';
+import 'package:myportofolio_mobile/screens/project_form.dart';
+import 'package:myportofolio_mobile/screens/education_list_screen.dart';
+import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:provider/provider.dart';
@@ -16,48 +17,54 @@ class LeftDrawer extends StatelessWidget {
 
     return Drawer(
       child: ListView(
+        padding: EdgeInsets.zero,
         children: [
-          const DrawerHeader(
-            decoration: BoxDecoration(color: Colors.indigo),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          DrawerHeader(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            child: const Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'My Portfolio',
+                  'MyPortfolio',
                   style: TextStyle(
-                    fontSize: 30,
+                    fontSize: 28,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
                 ),
                 SizedBox(height: 10),
                 Text(
-                  'Explore personal projects and experiences!',
-                  style: TextStyle(fontSize: 15, color: Colors.white),
+                  'Personal Portfolio',
+                  style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
               ],
             ),
           ),
 
-          // HOME
+          // Home
           ListTile(
             leading: const Icon(Icons.home_outlined),
             title: const Text('Home'),
             onTap: () {
-              Navigator.pushReplacement(
+              Navigator.pushAndRemoveUntil(
                 context,
-                MaterialPageRoute(builder: (context) => MyHomePage()),
+                MaterialPageRoute(builder: (context) => const MyHomePage()),
+                (route) => false,
               );
             },
           ),
 
-          // VIEW PROJECTS
+          // Public Project List
           ListTile(
             leading: const Icon(Icons.folder_outlined),
             title: const Text('View Projects'),
             onTap: () {
-              Navigator.pushReplacement(
-                context,
+              final navigator = Navigator.of(context);
+              navigator.pop();
+
+              navigator.push(
                 MaterialPageRoute(
                   builder: (context) => const ProjectListScreen(),
                 ),
@@ -65,17 +72,19 @@ class LeftDrawer extends StatelessWidget {
             },
           ),
 
-          // ADD PROJECT - membutuhkan login
+          // Authenticated Project Form
           ListTile(
-            leading: const Icon(Icons.add_circle_outline),
+            leading: const Icon(Icons.add_box_outlined),
             title: const Text('Add Project'),
             onTap: () async {
               final loggedIn = await ensureLoggedIn(context);
 
               if (!context.mounted || !loggedIn) return;
 
-              Navigator.pushReplacement(
-                context,
+              final navigator = Navigator.of(context);
+              navigator.pop();
+
+              navigator.push(
                 MaterialPageRoute(
                   builder: (context) => const ProjectFormPage(),
                 ),
@@ -83,65 +92,86 @@ class LeftDrawer extends StatelessWidget {
             },
           ),
 
-          // ADD EDUCATION - TUGAS 8
+          const Divider(),
+
+          // Assignment 9: Public Education List
           ListTile(
             leading: const Icon(Icons.school_outlined),
-            title: const Text('Add Education'),
+            title: const Text('View Education'),
             onTap: () {
-              Navigator.pushReplacement(
-                context,
+              final navigator = Navigator.of(context);
+              navigator.pop();
+
+              navigator.push(
                 MaterialPageRoute(
-                  builder: (context) => const EducationFormPage(),
+                  builder: (context) => const EducationListScreen(),
                 ),
               );
             },
           ),
 
+          // Assignment 9: Authenticated Education Form
+          ListTile(
+            leading: const Icon(Icons.add_circle_outline),
+            title: const Text('Add Education'),
+            onTap: () async {
+              final loggedIn = await ensureLoggedIn(context);
+
+              if (!context.mounted || !loggedIn) return;
+
+              final navigator = Navigator.of(context);
+              navigator.pop();
+
+              final saved = await navigator.push<bool>(
+                MaterialPageRoute(
+                  builder: (context) => const EducationFormPage(),
+                ),
+              );
+
+              if (!navigator.mounted) return;
+
+              if (saved == true) {
+                navigator.push(
+                  MaterialPageRoute(
+                    builder: (context) => const EducationListScreen(),
+                  ),
+                );
+              }
+            },
+          ),
+
           const Divider(),
 
-          // LOGIN - tampil ketika belum login
-          if (!isLoggedIn)
-            ListTile(
-              leading: const Icon(Icons.login),
-              title: const Text('Login'),
-              onTap: () async {
-                final loggedIn = await ensureLoggedIn(context);
+          // Reactive Login / Logout
+          ListTile(
+            leading: Icon(isLoggedIn ? Icons.logout : Icons.login),
+            title: Text(isLoggedIn ? 'Logout' : 'Login'),
+            onTap: () async {
+              if (isLoggedIn) {
+                await context.read<AuthState>().logout();
 
-                if (!context.mounted || !loggedIn) return;
+                if (!context.mounted) return;
 
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Login successful!')),
+                  const SnackBar(content: Text('Logout successful.')),
                 );
-              },
-            ),
 
-          // LOGOUT - tampil ketika sudah login
-          if (isLoggedIn)
-            ListTile(
-              leading: const Icon(Icons.logout),
-              title: const Text('Logout'),
-              onTap: () async {
-                try {
-                  await context.read<AuthState>().logout();
+                Navigator.pop(context);
+              } else {
+                final loggedIn = await ensureLoggedIn(context);
 
-                  if (!context.mounted) return;
+                if (!context.mounted) return;
 
+                if (loggedIn) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Logout successful!')),
+                    const SnackBar(content: Text('Login successful.')),
                   );
-                } catch (_) {
-                  if (!context.mounted) return;
 
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Logged out locally. Unable to reach the server.',
-                      ),
-                    ),
-                  );
+                  Navigator.pop(context);
                 }
-              },
-            ),
+              }
+            },
+          ),
         ],
       ),
     );

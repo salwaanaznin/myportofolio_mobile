@@ -1,118 +1,75 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 import 'package:myportofolio_mobile/widgets/project_card.dart';
-import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:provider/provider.dart';
 
 class MyHomePage extends StatelessWidget {
   const MyHomePage({super.key});
 
-  final String npm = "2506622802";
-  final String nama = "Salwa Alyani Naznin";
-  final String kelas = "PBP A";
-
   @override
   Widget build(BuildContext context) {
     final isLoggedIn = context.watch<AuthState>().isLoggedIn;
 
-    // Daftar menu menyesuaikan status autentikasi pengguna.
     final List<ItemHomepage> items = [
-      ItemHomepage("Lihat Projects", Icons.folder, const Color(0xFFE8A0BF)),
-
-      ItemHomepage("Tambah Education", Icons.school, const Color(0xFFB89ACD)),
-
-      ItemHomepage("Tambah Proyek", Icons.add_circle, const Color(0xFFC66B91)),
-
-      if (!isLoggedIn)
-        ItemHomepage("Login", Icons.login, const Color(0xFF9575CD)),
-
-      if (isLoggedIn)
-        ItemHomepage("Logout", Icons.logout, const Color(0xFF9575CD)),
+      ItemHomepage(
+        'Lihat Projects',
+        Icons.folder_outlined,
+        const Color(0xFFC5B4E3),
+      ),
+      ItemHomepage(
+        'Tambah Proyek',
+        Icons.add_box_outlined,
+        const Color(0xFFD8B4E2),
+      ),
+      ItemHomepage(
+        'Lihat Education',
+        Icons.school_outlined,
+        const Color(0xFFE9B8D0),
+      ),
+      ItemHomepage(
+        'Tambah Education',
+        Icons.add_circle_outline,
+        const Color(0xFFF1C6D8),
+      ),
+      ItemHomepage(
+        isLoggedIn ? 'Logout' : 'Login',
+        isLoggedIn ? Icons.logout : Icons.login,
+        const Color(0xFFB8A4D4),
+      ),
     ];
 
     return Scaffold(
       appBar: AppBar(
         title: const Text(
           'MyPortfolio',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        iconTheme: const IconThemeData(color: Colors.white),
       ),
-
       drawer: const LeftDrawer(),
-
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(20),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                InfoCard(title: 'NPM', content: npm),
-                InfoCard(title: 'Name', content: nama),
-                InfoCard(title: 'Class', content: kelas),
-              ],
+            Text(
+              'Welcome to MyPortfolio!',
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
-
-            const SizedBox(height: 16.0),
-
-            Center(
-              child: Column(
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 16.0),
-                    child: Text(
-                      'Selamat datang di MyPortfolio Mobile!',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18.0,
-                      ),
-                    ),
-                  ),
-
-                  GridView.count(
-                    primary: false,
-                    padding: const EdgeInsets.all(20),
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: items.map((ItemHomepage item) {
-                      return ItemCard(item);
-                    }).toList(),
-                  ),
-                ],
-              ),
+            const SizedBox(height: 8),
+            const Text('Explore and manage your personal portfolio.'),
+            const SizedBox(height: 24),
+            GridView.count(
+              primary: false,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.3,
+              children: [for (var item in items) ItemCard(item)],
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class InfoCard extends StatelessWidget {
-  final String title;
-  final String content;
-
-  const InfoCard({super.key, required this.title, required this.content});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 2.0,
-      child: Container(
-        width: MediaQuery.of(context).size.width / 3.5,
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8.0),
-            Text(content),
           ],
         ),
       ),

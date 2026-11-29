@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/models/education.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:provider/provider.dart';
 
 class EducationFormPage extends StatefulWidget {
   const EducationFormPage({super.key});
@@ -11,182 +16,242 @@ class EducationFormPage extends StatefulWidget {
 class _EducationFormPageState extends State<EducationFormPage> {
   final _formKey = GlobalKey<FormState>();
 
-  // Variabel untuk menyimpan data formulir
-  String _title = "";
-  String _description = "";
-  String _major = "";
-  String _degree = "S1";
-  String _thumbnail = "";
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _majorController = TextEditingController();
+  final _thumbnailController = TextEditingController();
 
-  // Pilihan sesuai model Education di Django
-  final List<String> _degrees = ['SMA', 'S1'];
+  String _degree = 'S1';
+  bool _isSubmitting = false;
 
-  // Validasi URL gambar jika pengguna mengisinya
-  bool _isValidUrl(String value) {
-    final uri = Uri.tryParse(value);
-
-    if (uri == null) return false;
-
-    return (uri.scheme == 'http' || uri.scheme == 'https') &&
-        uri.host.isNotEmpty &&
-        uri.host.contains('.');
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    _majorController.dispose();
+    _thumbnailController.dispose();
+    super.dispose();
   }
 
-  void _saveEducation() {
-    // Periksa seluruh input
+  String? _validateRequired(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'This field is required.';
+    }
+
+    return null;
+  }
+
+  String? _validateUrl(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return null;
+    }
+
+    final uri = Uri.tryParse(value.trim());
+
+    if (uri == null ||
+        !uri.hasAuthority ||
+        (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return 'Please enter a valid HTTP or HTTPS URL.';
+    }
+
+    return null;
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting) return;
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    // Simpan nilai field yang sudah valid ke variabel
-    _formKey.currentState!.save();
+    setState(() {
+      _isSubmitting = true;
+    });
 
-    // Tampilkan ringkasan melalui dialog
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Data Pendidikan Berhasil Diisi!'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Nama Institusi: $_title'),
-                const SizedBox(height: 8),
+    try {
+      final loggedIn = await ensureLoggedIn(context);
 
-                Text('Deskripsi: $_description'),
-                const SizedBox(height: 8),
+      if (!mounted || !loggedIn) return;
 
-                Text('Jurusan: ${_major.isEmpty ? "-" : _major}'),
-                const SizedBox(height: 8),
+      final authState = context.read<AuthState>();
+      final apiClient = context.read<ApiClient>();
+      final token = authState.token;
 
-                Text('Jenjang Pendidikan: $_degree'),
-                const SizedBox(height: 8),
+      if (token == null) {
+        return;
+      }
 
-                Text('URL Logo: ${_thumbnail.isEmpty ? "-" : _thumbnail}'),
-              ],
-            ),
+      final newEducation = Education(
+        title: _titleController.text.trim(),
+        description: _descriptionController.text.trim(),
+        major: _majorController.text.trim(),
+        degree: _degree,
+        thumbnail: _thumbnailController.text.trim(),
+      );
+
+      await apiClient.createEducation(newEducation, token: token);
+
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('Success'),
+            content: const Text('Education has been successfully saved.'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (!mounted) return;
+
+      _formKey.currentState!.reset();
+
+      _titleController.clear();
+      _descriptionController.clear();
+      _majorController.clear();
+      _thumbnailController.clear();
+
+      setState(() {
+        _degree = 'S1';
+      });
+
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+      }
+    } on ApiException catch (error) {
+      if (!mounted) return;
+
+      if (error.statusCode == 401) {
+        await context.read<AuthState>().logout();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Your session has expired. Please log in again.'),
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('OK'),
-            ),
-          ],
         );
-      },
-    );
+
+        await ensureLoggedIn(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save education (${error.statusCode}).'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to connect to the server. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Add Education Form',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-
-      // Menggunakan Drawer dari Tutorial 09
+      appBar: AppBar(title: const Text('Add Education')),
       drawer: const LeftDrawer(),
-
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(20),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // === 1. NAMA INSTITUSI ===
+              Text(
+                'Education Information',
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+
+              const SizedBox(height: 8),
+
+              const Text('Add your educational background.'),
+
+              const SizedBox(height: 24),
+
+              // Institution name
               TextFormField(
+                controller: _titleController,
                 maxLength: 255,
                 decoration: const InputDecoration(
-                  labelText: 'Nama Institusi',
-                  hintText: 'Contoh: Universitas Indonesia',
+                  labelText: 'Institution Name',
+                  hintText: 'Universitas Indonesia',
+                  prefixIcon: Icon(Icons.school),
                   border: OutlineInputBorder(),
                 ),
-                onSaved: (value) {
-                  _title = value!.trim();
-                },
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Nama institusi tidak boleh kosong!';
-                  }
-
-                  if (value.trim().length > 255) {
-                    return 'Nama institusi maksimal 255 karakter!';
-                  }
-
-                  return null;
-                },
+                validator: _validateRequired,
               ),
 
               const SizedBox(height: 16),
 
-              // === 2. DESKRIPSI ===
+              // Description
               TextFormField(
+                controller: _descriptionController,
                 maxLines: 4,
                 decoration: const InputDecoration(
-                  labelText: 'Deskripsi Pendidikan',
-                  hintText: 'Ceritakan pendidikan dan kegiatanmu',
+                  labelText: 'Description',
+                  hintText: 'Describe your education',
+                  prefixIcon: Icon(Icons.description),
                   border: OutlineInputBorder(),
-                  alignLabelWithHint: true,
                 ),
-                onSaved: (value) {
-                  _description = value!.trim();
-                },
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Deskripsi tidak boleh kosong!';
-                  }
-
-                  return null;
-                },
+                validator: _validateRequired,
               ),
 
               const SizedBox(height: 16),
 
-              // === 3. JURUSAN ===
+              // Major
               TextFormField(
+                controller: _majorController,
                 maxLength: 255,
                 decoration: const InputDecoration(
-                  labelText: 'Jurusan (Opsional)',
-                  hintText: 'Contoh: Sistem Informasi',
+                  labelText: 'Major (Optional)',
+                  hintText: 'Information Systems',
+                  prefixIcon: Icon(Icons.menu_book),
                   border: OutlineInputBorder(),
                 ),
-                onSaved: (value) {
-                  _major = value?.trim() ?? "";
-                },
-                validator: (value) {
-                  if (value != null && value.trim().length > 255) {
-                    return 'Jurusan maksimal 255 karakter!';
-                  }
-
-                  return null;
-                },
               ),
 
               const SizedBox(height: 16),
 
-              // === 4. JENJANG PENDIDIKAN ===
+              // Degree
               DropdownButtonFormField<String>(
                 initialValue: _degree,
                 decoration: const InputDecoration(
-                  labelText: 'Jenjang Pendidikan',
+                  labelText: 'Degree',
+                  prefixIcon: Icon(Icons.school_outlined),
                   border: OutlineInputBorder(),
                 ),
-                items: _degrees.map((degree) {
-                  return DropdownMenuItem<String>(
-                    value: degree,
-                    child: Text(degree),
-                  );
-                }).toList(),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'SMA',
+                    child: Text('Senior High School'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'S1',
+                    child: Text('Undergraduate Student'),
+                  ),
+                ],
                 onChanged: (value) {
                   if (value != null) {
                     setState(() {
@@ -194,70 +259,41 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     });
                   }
                 },
-                onSaved: (value) {
-                  _degree = value ?? "S1";
-                },
-                validator: (value) {
-                  if (value == null || !_degrees.contains(value)) {
-                    return 'Pilih jenjang pendidikan!';
-                  }
-                  return null;
-                },
               ),
 
               const SizedBox(height: 16),
 
-              // === 5. URL LOGO INSTITUSI ===
+              // Thumbnail
               TextFormField(
+                controller: _thumbnailController,
+                maxLength: 200,
                 keyboardType: TextInputType.url,
                 decoration: const InputDecoration(
-                  labelText: 'URL Logo Institusi (Opsional)',
+                  labelText: 'Thumbnail URL (Optional)',
                   hintText: 'https://example.com/logo.png',
+                  prefixIcon: Icon(Icons.image),
                   border: OutlineInputBorder(),
                 ),
-                onSaved: (value) {
-                  _thumbnail = value?.trim() ?? "";
-                },
-                validator: (value) {
-                  final url = value?.trim() ?? "";
-
-                  // Field boleh kosong
-                  if (url.isEmpty) {
-                    return null;
-                  }
-
-                  if (url.length > 200) {
-                    return 'URL maksimal 200 karakter!';
-                  }
-
-                  if (!_isValidUrl(url)) {
-                    return 'Masukkan URL yang valid!';
-                  }
-
-                  return null;
-                },
+                validator: _validateUrl,
               ),
 
               const SizedBox(height: 24),
 
-              // === 6. TOMBOL SIMPAN ===
+              // Submit
               SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  onPressed: _saveEducation,
-                  child: const Text(
-                    'Simpan Pendidikan',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: _isSubmitting ? null : _submit,
+                  icon: _isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.save),
+                  label: Text(_isSubmitting ? 'Saving...' : 'Save'),
                 ),
               ),
-
-              const SizedBox(height: 24),
             ],
           ),
         ),

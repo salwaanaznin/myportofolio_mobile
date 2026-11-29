@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
-import 'package:myportofolio_mobile/screens/project_form.dart';
-import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:myportofolio_mobile/screens/project_list_screen.dart';
+import 'package:myportofolio_mobile/screens/project_form.dart';
+import 'package:myportofolio_mobile/screens/education_list_screen.dart';
+import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:provider/provider.dart';
@@ -17,21 +18,17 @@ class ItemCard extends StatelessWidget {
     return Material(
       color: item.color,
       borderRadius: BorderRadius.circular(12),
-
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
-          // Melihat daftar proyek tanpa perlu login.
-          if (item.name == "Lihat Projects") {
+          if (item.name == 'Lihat Projects') {
             Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (context) => const ProjectListScreen(),
               ),
             );
-          }
-          // Tambah Proyek membutuhkan autentikasi.
-          else if (item.name == "Tambah Proyek") {
+          } else if (item.name == 'Tambah Proyek') {
             final loggedIn = await ensureLoggedIn(context);
 
             if (!context.mounted || !loggedIn) return;
@@ -40,66 +37,70 @@ class ItemCard extends StatelessWidget {
               context,
               MaterialPageRoute(builder: (context) => const ProjectFormPage()),
             );
-          }
-          // Navigasi Education dari Tugas 8.
-          else if (item.name == "Tambah Education") {
+          } else if (item.name == 'Lihat Education') {
             Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const EducationListScreen(),
+              ),
+            );
+          } else if (item.name == 'Tambah Education') {
+            final loggedIn = await ensureLoggedIn(context);
+
+            if (!context.mounted || !loggedIn) return;
+
+            final saved = await Navigator.push<bool>(
               context,
               MaterialPageRoute(
                 builder: (context) => const EducationFormPage(),
               ),
             );
-          }
-          // Login menggunakan AuthGuard.
-          else if (item.name == "Login") {
-            final loggedIn = await ensureLoggedIn(context);
 
-            if (!context.mounted || !loggedIn) return;
+            if (!context.mounted) return;
 
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('Login successful!')));
-          }
-          // Logout dan menghapus token autentikasi.
-          else if (item.name == "Logout") {
-            final auth = context.read<AuthState>();
-
-            if (!auth.isLoggedIn) return;
-
-            try {
-              await auth.logout();
-
-              if (!context.mounted) return;
-
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Logged out successfully!')),
-              );
-            } catch (_) {
-              if (!context.mounted) return;
-
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Logged out locally. Unable to reach the server.',
-                  ),
+            if (saved == true) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const EducationListScreen(),
                 ),
               );
             }
+          } else if (item.name == 'Login') {
+            final loggedIn = await ensureLoggedIn(context);
+
+            if (!context.mounted) return;
+
+            if (loggedIn) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Login successful.')),
+              );
+            }
+          } else if (item.name == 'Logout') {
+            await context.read<AuthState>().logout();
+
+            if (!context.mounted) return;
+
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Logout successful.')));
           }
         },
-
         child: Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(12),
           child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(item.icon, color: Colors.white, size: 30.0),
-                const Padding(padding: EdgeInsets.all(3)),
+                Icon(item.icon, color: Color(0xFF60416F), size: 32),
+                const SizedBox(height: 8),
                 Text(
                   item.name,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(
+                    color: Color(0xFF60416F),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             ),
