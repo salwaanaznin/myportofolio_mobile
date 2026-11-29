@@ -144,3 +144,47 @@ Dalam pengerjaan Tutorial 08 dan Individual Assignment 7, saya menggunakan ChatG
 - Screenshoot jawaban: 
 ![AI Disclosure 2](<AI%20DISCLOSURE/tugas8-2.jpeg>)
 - Pemanfaatan output: Menggunakan penjelasan dan contoh kode dari AI untuk mengatur initialValue menjadi S1 serta membatasi pilihan dropdown hanya SMA dan S1 melalui DropdownButtonFormField, agar sesuai dengan model Education pada Django.
+
+[![CI](https://github.com/salwaanaznin/myportofolio_mobile/actions/workflows/main.yaml/badge.svg?branch=tugas-9)](https://github.com/salwaanaznin/myportofolio_mobile/actions/workflows/main.yaml?query=branch%3Atugas-9)
+
+### Tugas 9
+
+**1. Mengapa menggunakan @JsonSerializable(fieldRename: FieldRename.snake) dan @JsonKey(includeToJson: false) dibandingkan Map<String, dynamic> mentah?**
+
+@JsonSerializable digunakan untuk mengotomatisasi konversi objek Dart menjadi JSON dan sebaliknya, sehingga tidak perlu melakukan pemetaan atribut secara manual. FieldRename.snake berfungsi menyesuaikan konvensi penamaan camelCase pada Dart dengan snake_case pada Django REST Framework. Sementara itu, @JsonKey(includeToJson: false) memastikan atribut id tidak ikut dikirim ketika melakukan POST karena ID dihasilkan secara otomatis oleh Django.
+
+Salah satu bug yang dapat dicegah pada model Education saya adalah type error ketika atribut major atau thumbnail bernilai null. Dengan menggunakan @JsonKey(defaultValue: ''), atribut tersebut akan menggunakan string kosong sebagai nilai default. Pendekatan ini membuat pengelolaan data lebih konsisten, terstruktur, dan mengurangi kemungkinan human error.
+
+**2. Mengapa Future harus diinisialisasi di dalam initState() dan mengapa ApiClient sebaiknya melempar ApiException daripada mengembalikan null?**
+
+Method build() dapat dipanggil berkali-kali ketika terjadi perubahan state atau rebuild widget. Jika Future diinisialisasi di dalam build(), pemanggilan API dapat terjadi berulang kali meskipun tidak diperlukan. Oleh karena itu, saya menginisialisasi Future di dalam initState() agar pengambilan data awal hanya dilakukan satu kali ketika state widget dibuat. Pemanggilan API baru dilakukan kembali ketika pengguna melakukan refresh atau menekan tombol Retry.
+
+ApiClient sebaiknya melempar ApiException karena exception memberikan informasi mengenai kegagalan request, termasuk HTTP status code. Jika hanya mengembalikan null, aplikasi akan kesulitan membedakan data yang kosong dengan request yang gagal. Pada implementasi saya, ApiException memungkinkan aplikasi menangani error secara spesifik, misalnya ketika menerima status 401, aplikasi akan menghapus sesi pengguna dan meminta pengguna untuk login kembali.
+
+**3. Bandingkan SessionAuthentication dengan TokenAuthentication. Mengapa aplikasi mobile menggunakan TokenAuthentication sementara SessionAuthentication tetap diaktifkan pada backend Django?**
+
+SessionAuthentication merupakan mekanisme autentikasi yang menggunakan session dan cookie untuk mengenali pengguna yang telah login. Mekanisme ini juga menerapkan perlindungan CSRF pada request yang mengubah data. Berbeda dengan SessionAuthentication, TokenAuthentication menggunakan token yang dikirim melalui header Authorization pada setiap request yang membutuhkan autentikasi.
+
+Aplikasi MyPortfolio Mobile menggunakan TokenAuthentication karena aplikasi mobile dapat berkomunikasi dengan REST API tanpa bergantung pada session cookie browser. Pada implementasi saya, token disimpan sementara melalui AuthState dan digunakan ketika pengguna mengirimkan data Education. SessionAuthentication tetap diaktifkan agar website Django dari tugas sebelumnya dapat menggunakan autentikasi berbasis session. Dengan demikian, backend yang sama dapat melayani kebutuhan aplikasi web dan mobile.
+
+## AI Disclosure
+
+Dalam pengerjaan Individual Assignment 9, saya menggunakan ChatGPT sebagai alat bantu pembelajaran dan pendamping teknis.
+
+**Adaptasi Project List Screen menjadi Education List Screen**
+- Prompt: "kalo aku promptnya begini: bantuin aku mengadaptasi Project List Screen jadi Education List Screen sesuai sama requirements tugas 9"
+- Screenshoot jawaban: 
+![AI Disclosure 1](<AI%20DISCLOSURE/tugas9-1.jpeg>)
+- Pemanfaatan output: Output AI digunakan sebagai panduan untuk mengadaptasi struktur Project List Screen dari Tutorial 10 menjadi Education List Screen. Bantuan AI mencakup penyesuaian model data, pemanggilan API, penggunaan FutureBuilder dan RefreshIndicator, penanganan loading, error, dan empty state, serta navigasi menuju halaman detail Education. Kode yang diberikan kemudian diimplementasikan dan diuji secara langsung untuk memastikan kesesuaiannya dengan requirements Assignment 9.
+
+**Integrasi Education Form dengan Token Authentication**
+- Prompt: "bantu aku nyesuaiin Education Form dari tugas sebelumnya biar bisa ngirim data ke backend pake token"
+- Screenshoot jawaban: 
+![AI Disclosure 2](<AI%20DISCLOSURE/tugas9-2.jpeg>)
+- Pemanfaatan output: Output AI digunakan untuk membantu menyesuaikan Education Form dari Assignment 8 agar dapat mengirimkan data ke backend Django melalui POST request menggunakan token authentication. Bantuan AI mencakup penyesuaian field formulir, validasi input, pengambilan token dari AuthState, serta penanganan error HTTP 401. Kode yang diberikan kemudian diimplementasikan dan diuji secara langsung untuk memastikan data berhasil tersimpan di database Django dan pengguna diminta login kembali ketika token tidak valid.
+
+**Pengujian Integrasi REST API dan Token Authentication Menggunakan MockClient**
+- Prompt: "bantu aku nyesuaiin Education Form dari tugas sebelumnya biar bisa ngirim data ke backend pake token"
+- Screenshoot jawaban: 
+![AI Disclosure 3](<AI%20DISCLOSURE/tugas9-3.jpeg>)
+- Pemanfaatan output: Output AI digunakan sebagai panduan dalam menentukan skenario pengujian manual dan membuat automated testing menggunakan MockClient. Pengujian mencakup operasi GET dan POST, serialisasi JSON, pengiriman token autentikasi, serta penanganan HTTP error 400, 401, dan 500. Kode pengujian yang diberikan kemudian diimplementasikan pada api_client_test.dart dan diverifikasi melalui flutter test untuk memastikan integrasi API berjalan sesuai dengan requirements Assignment 9.
